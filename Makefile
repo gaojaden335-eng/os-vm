@@ -146,6 +146,7 @@ UPROGS=\
 	$U/_usyscalltest\
 	$U/_uvmlookup\
 	$U/_vmfaulttest\
+	$U/_c2check\
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)

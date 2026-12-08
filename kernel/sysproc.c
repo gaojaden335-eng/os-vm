@@ -47,6 +47,10 @@ sys_sbrk(void)
   argint(1, &t);
   addr = myproc()->sz;
 
+  // Keep the heap below the fixed user/kernel communication page.
+  if(n > 0 && (addr >= USYSCALL || (uint64)n > USYSCALL - addr))
+    return -1;
+
   if(t == SBRK_EAGER || n < 0) {
     if(growproc(n) < 0) {
       return -1;
@@ -55,8 +59,6 @@ sys_sbrk(void)
     // Lazily allocate memory for this process: increase its memory
     // size but don't allocate memory. If the processes uses the
     // memory, vmfault() will allocate it.
-    if(addr + n < addr)
-      return -1;
     myproc()->sz += n;
   }
   return addr;

@@ -352,7 +352,7 @@ copyout(pagetable_t pagetable, uint64 dstva, char *src, uint64 len)
   
     pa0 = walkaddr(pagetable, va0);
     if(pa0 == 0) {
-      if((pa0 = vmfault(pagetable, va0, 0)) == 0) {
+      if((pa0 = vmfault(pagetable, dstva, 0)) == 0) {
         return -1;
       }
     }
@@ -386,7 +386,7 @@ copyin(pagetable_t pagetable, char *dst, uint64 srcva, uint64 len)
     va0 = PGROUNDDOWN(srcva);
     pa0 = walkaddr(pagetable, va0);
     if(pa0 == 0) {
-      if((pa0 = vmfault(pagetable, va0, 0)) == 0) {
+      if((pa0 = vmfault(pagetable, srcva, 1)) == 0) {
         return -1;
       }
     }
@@ -452,8 +452,27 @@ copyinstr(pagetable_t pagetable, char *dst, uint64 srcva, uint64 max)
 uint64
 vmfault(pagetable_t pagetable, uint64 va, int read)
 {
-  // TODO(C2): implement lazy allocation on page fault.
-  return 0;
+  struct proc *p = myproc();
+
+  if(p == 0 || pagetable != p->pagetable || va >= p->sz || va >= USYSCALL)
+    return 0;
+
+  va = PGROUNDDOWN(va);
+  // A valid PTE may have caused a protection fault (e.g. the stack guard).
+  if(ismapped(pagetable, va))
+    return 0;
+
+  char *mem = kalloc();
+  if(mem == 0)
+    return 0;
+  memset(mem, 0, PGSIZE);
+
+  // Heap pages are writable even when the first access is a load.
+  if(mappages(pagetable, va, PGSIZE, (uint64)mem, PTE_R | PTE_W | PTE_U) < 0){
+    kfree(mem);
+    return 0;
+  }
+  return (uint64)mem;
 }
 
 int

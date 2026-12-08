@@ -50,8 +50,9 @@ usertrap(void)
   
   // save user program counter.
   p->trapframe->epc = r_sepc();
+  uint64 scause = r_scause();
   
-  if(r_scause() == 8){
+  if(scause == 8){
     // system call
 
     if(killed(p))
@@ -68,16 +69,17 @@ usertrap(void)
     syscall();
   } else if((which_dev = devintr()) != 0){
     // ok
-  } else if(r_scause() == 15 || r_scause() == 13) {
-    // TODO(C2):
-    // Handle a user page fault.
-    // Hint:
-    //   1. The faulting virtual address is in stval.
-    //   2. vmfault() performs lazy allocation.
-    //   3. The process should be killed if the fault cannot be handled.
-    setkilled(p);
+  } else if(scause == 13 || scause == 15){
+    uint64 va = r_stval();
+    // Keep epc at the faulting instruction so it is retried on return.
+    if(vmfault(p->pagetable, va, scause == 13) == 0){
+      printf("usertrap(): unhandled page fault scause=0x%lx pid=%d\n",
+             scause, p->pid);
+      printf("            sepc=0x%lx stval=0x%lx\n", p->trapframe->epc, va);
+      setkilled(p);
+    }
   } else {
-    printf("usertrap(): unexpected scause 0x%lx pid=%d\n", r_scause(), p->pid);
+    printf("usertrap(): unexpected scause 0x%lx pid=%d\n", scause, p->pid);
     printf("            sepc=0x%lx stval=0x%lx\n", r_sepc(), r_stval());
     setkilled(p);
   }
