@@ -125,30 +125,25 @@ sys_vmprint(void)
 uint64
 sys_vmlookup(void)
 {
-    uint64 va;
-
-    argaddr(0, &va);
-
-    struct proc *p = myproc();
-    pagetable_t pagetable = p->pagetable;
-
-    pte_t *pte = walk(pagetable, va, 0);
-
-    if(pte == 0 || (*pte & PTE_V) == 0){
-        printf("VA 0x%lx: not mapped\n", va);
-        return 0;
-    }
-
-    uint64 pa_page = PTE2PA(*pte);
-    uint64 pa = walkaddr(pagetable, va);
-    uint64 offset = va & (PGSIZE - 1);
-    uint64 full_pa = pa + offset;
-
-    printf("VA     : 0x%lx\n", va);
-    printf("PTE          : 0x%lx\n", *pte);
-    printf("PA page      : 0x%lx\n", pa_page);
-    printf("offset       : 0x%lx\n", offset);
-    printf("PA           : 0x%lx\n", full_pa);
-
-    return 0;
+  uint64 va;
+  argaddr(0, &va);
+  // Reject out-of-range inputs before walk(), which assumes va < MAXVA.
+  if(va >= MAXVA){
+    printf("VA 0x%lx: not mapped\n", va);
+    return -1;
+  }
+  pagetable_t pt = myproc()->pagetable;
+  pte_t *entry = walk(pt, va, 0);
+  uint64 base = walkaddr(pt, va);
+  if(!entry || !(*entry & PTE_V) || !base){
+    printf("VA 0x%lx: not mapped\n", va);
+    return -1;
+  }
+  uint64 offset = va & (PGSIZE - 1);
+  printf("VA      : 0x%lx\n", va);
+  printf("PTE     : 0x%lx\n", *entry);
+  printf("PA page : 0x%lx\n", PTE2PA(*entry));
+  printf("offset  : 0x%lx\n", offset);
+  printf("PA      : 0x%lx\n", base + offset);
+  return 0;
 }

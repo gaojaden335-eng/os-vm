@@ -145,6 +145,7 @@ UPROGS=\
 	$U/_vmobserve\
 	$U/_usyscalltest\
 	$U/_uvmlookup\
+	$U/_rocheck\
 	$U/_vmfaulttest\
 	$U/_c2check\
 

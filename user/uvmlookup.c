@@ -1,49 +1,36 @@
 #include "kernel/types.h"
-#include "kernel/stat.h"
 #include "user/user.h"
 
-uint64
-parse_hex(char *s)
+// Accept optional 0x, reject incomplete, overflowing or trailing input.
+static int
+hexaddr(char *s, uint64 *value)
 {
-    uint64 value = 0;
-
-    if(s[0] == '0' && (s[1] == 'x' || s[1] == 'X'))
-        s += 2;
-
-    while(*s){
-        char c = *s;
-        uint64 digit;
-
-        if(c >= '0' && c <= '9')
-            digit = c - '0';
-        else if(c >= 'a' && c <= 'f')
-            digit = c - 'a' + 10;
-        else if(c >= 'A' && c <= 'F')
-            digit = c - 'A' + 10;
-        else
-            break;
-
-        value = value * 16 + digit;
-        s++;
-    }
-
-    return value;
+  if(s[0]=='0' && (s[1]=='x' || s[1]=='X'))
+    s += 2;
+  if(!*s)
+    return -1;
+  *value = 0;
+  for(; *s; s++){
+    int d;
+    if(*s >= '0' && *s <= '9') d = *s - '0';
+    else if(*s >= 'a' && *s <= 'f') d = *s - 'a' + 10;
+    else if(*s >= 'A' && *s <= 'F') d = *s - 'A' + 10;
+    else return -1;
+    if(*value >> 60)
+      return -1;
+    *value = (*value << 4) | d;
+  }
+  return 0;
 }
 
 int
-main(int argc, char *argv[])
+main(int argc, char **argv)
 {
-    if(argc != 2){
-        fprintf(2, "usage: uvmlookup <virtual_address>\n");
-        exit(1);
-    }
-
-    uint64 va = parse_hex(argv[1]);
-
-    printf("=== OUC uvmlookup ===\n");
-    printf("query VA     : 0x%lx\n", va);
-
-    vmlookup(va);
-
-    exit(0);
+  uint64 va;
+  if(argc != 2 || hexaddr(argv[1], &va) < 0){
+    fprintf(2, "usage: uvmlookup <virtual_address>\n");
+    exit(1);
+  }
+  printf("=== OUC uvmlookup ===\nquery VA: %p\n", (void *)va);
+  exit(vmlookup(va) < 0);
 }

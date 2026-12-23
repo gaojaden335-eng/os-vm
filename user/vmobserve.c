@@ -8,6 +8,16 @@ main(void)
 {
   int local_var = 456;
 
+  printf("\n===OUC===c1: address analysis ===\n");
+  // Each 4 KiB table holds 512 entries, hence 9 bits per index.
+  uint64 va = (uint64)&local_var;
+  printf("stack address : 0x%lx\n", va);
+  for(int i = 2; i >= 0; i--)
+    printf("VPN[%d]       : %lu\n", i, (va >> (12 + 9*i)) & 511);
+  printf("offset       : 0x%lx\n", va & 4095);
+
+  printf("\n===OUC===c1: address analysis Done ===\n");
+
   // calling vmprint() to print the current process's page table
   printf("\n===OUC===c1: vmprint() ===\n");
   if(vmprint() < 0){
@@ -17,18 +27,6 @@ main(void)
   printf("\n===OUC===c1: vmprint() Done ===\n");
 
 
-  printf("\n===OUC===c1: address analysis ===\n");
 
-  printf("stack address : 0x%lx\n", (uint64)&local_var);
-  uint64 vpn2 = ((uint64)&local_var >> 30) & 0x1ff;
-  uint64 vpn1 = ((uint64)&local_var >> 21) & 0x1ff;
-  uint64 vpn0 = ((uint64)&local_var >> 12) & 0x1ff;
-  uint64 offset = ((uint64)&local_var & 0xfff);
-
-  printf("VPN[2]       : %lu\n", vpn2);
-  printf("VPN[1]       : %lu\n", vpn1);
-  printf("VPN[0]       : %lu\n", vpn0);
-  printf("offset       : 0x%lx\n", offset);
-  printf("\n===OUC===c1: address analysis Done ===\n");
   exit(0);
 }
