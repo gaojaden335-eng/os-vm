@@ -19,7 +19,8 @@ main(void)
   heap_before = (uint64)sbrk(0);
   printf("heap  before  : 0x%lx\n", heap_before);
 
-  if(sbrk(4096) < 0){
+  // sbrk returns the old break or a pointer sentinel.
+  if(sbrk(4096) == SBRK_ERROR){
     printf("sbrk failed\n");
     exit(1);
   }
@@ -37,6 +38,7 @@ main(void)
    * Ask the kernel to print the current process's page table.
    */
 
+  // c0-2 is enabled in this release. Trace the kernel entry.
   printf("\n");
   if(vmprint() < 0){
     printf("vmprint failed\n");
